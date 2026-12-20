@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國三資訊科技｜2-3 海龜繪圖（Colab 版）拖拉積木線上測驗</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 頂部導覽列 -->
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="topbar-logo" aria-hidden="true">🐢</span>
+      <h1 id="app-title" class="topbar-title">國三資訊科技｜2-3 海龜繪圖（Colab 版）拖拉積木線上測驗</h1>
+    </div>
+    <div class="topbar-right">
+      <span id="header-student-badge" class="student-badge hidden"></span>
+      <button id="btn-teacher-admin" type="button" class="btn-ghost-light">⚙️ 教師管理</button>
+    </div>
+  </header>
+
+  <!-- ==================== 畫面 1：學生登入 ==================== -->
+  <main id="view-login" class="login-shell">
+    <section class="login-card">
+      <div class="login-hero">
+        <div class="login-hero-icon">🐢</div>
+        <h2>2-3 海龜繪圖（Google Colab 版）線上測驗</h2>
+        <p id="login-subtitle">使用 Google Colab（ColabTurtle）語法｜共 5 題，每題 20 分（滿分 100 分），依完成比例給分</p>
+      </div>
+
+      <div class="rules-box">
+        <strong>測驗說明與注意事項：</strong>
+        <ul>
+          <li>本測驗採用 <strong>Google Colab（ColabTurtle）</strong>格式，共 <strong>5 題</strong>（每題 20 分），請以<strong>拖拉積木</strong>完成程式。</li>
+          <li>採<strong>依完成比例給分</strong>，每一個正確的步驟、參數與縮排都能獲得對應分數，不會一錯全錯。</li>
+          <li><strong>每人限作答一次</strong>，交卷後成績將直接傳送至老師的 Google 試算表。</li>
+          <li>作答進度會<strong>即時自動保存</strong>，即使不小心關閉或重整網頁，重新進入仍會回到原本的畫面。</li>
+        </ul>
+      </div>
+
+      <div id="login-error" class="error-banner hidden"></div>
+
+      <form id="login-form" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="input-class">班級</label>
+            <select id="input-class" required>
+              <option value="">請選擇班級</option>
+              <option value="930">930</option>
+              <option value="931">931</option>
+              <option value="932">932</option>
+              <option value="936">936</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="input-seat">座號</label>
+            <input id="input-seat" type="number" min="1" max="60" placeholder="例如：12" autocomplete="off" required />
+          </div>
+          <div class="form-field full">
+            <label for="input-name">姓名</label>
+            <input id="input-name" type="text" placeholder="請輸入完整姓名" autocomplete="off" required />
+          </div>
+        </div>
+        <button id="btn-start-quiz" type="submit" class="btn btn-primary" style="width: 100%; padding: 13px;">
+          開始測驗
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <!-- ==================== 畫面 2：測驗作答區 ==================== -->
+  <main id="view-quiz" class="quiz-shell hidden">
+    <!-- 題目分頁與自動存檔狀態 -->
+    <div class="quiz-nav-bar">
+      <div id="question-tabs" class="question-tabs"></div>
+      <div class="quiz-meta-right">
+        <span id="quiz-progress-text">已動手編輯：0 / 5 題</span>
+        <span id="autosave-indicator" class="autosave-badge">✓ 自動保存已啟用</span>
+      </div>
+    </div>
+
+    <!-- 題目說明卡 -->
+    <section class="question-card">
+      <div class="q-badges">
+        <span id="q-unit-badge" class="badge-unit"></span>
+        <span id="q-points-badge" class="badge-pts"></span>
+      </div>
+      <h2 id="q-title" class="q-title"></h2>
+      <p id="q-desc" class="q-desc"></p>
+      <ol id="q-requirements" class="q-req-list"></ol>
+      <div class="q-hint">💡 <strong>提示：</strong><span id="q-hint-text"></span></div>
+    </section>
+
+    <!-- 三欄積木編輯器 -->
+    <section class="editor-layout">
+      <!-- 左欄：可拖拉積木庫 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>🧱 可用積木區</h3>
+          <span class="muted-note">拖曳或按 + 加入</span>
+        </div>
+        <div class="panel-body">
+          <div id="palette-container" class="palette-list"></div>
+        </div>
+      </div>
+
+      <!-- 中欄：學生程式組合工作區 -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>🧩 你的程式組裝區</h3>
+          <button id="btn-clear-q" type="button" class="btn btn-danger-outline btn-sm">清空本題</button>
+        </div>
+        <div class="panel-body">
+          <div id="workspace-container"></div>
+        </div>
+      </div>
+
+      <!-- 右欄：目標示意圖 + 即時模擬畫布 + Colab 程式碼儲存格 -->
+      <div class="preview-column">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>🎯 Colab 目標輸出示意</h3>
+          </div>
+          <div class="panel-body canvas-wrap">
+            <div id="q5-input-bar" class="q5-toggle-bar hidden">
+              <button id="btn-q5-tri" type="button" class="q5-toggle-btn active">模擬輸入 3（正三角形）</button>
+              <button id="btn-q5-hex" type="button" class="q5-toggle-btn">模擬輸入 6（正六邊形）</button>
+            </div>
+            <canvas id="canvas-target" class="turtle-canvas" width="320" height="200"></canvas>
+            <div id="target-caption" class="canvas-caption"></div>
+          </div>
+        </div>
+
+        <div id="sim-preview-card" class="panel">
+          <div class="panel-header">
+            <h3>🐢 Colab 即時執行模擬</h3>
+          </div>
+          <div class="panel-body canvas-wrap">
+            <canvas id="canvas-student" class="turtle-canvas" width="320" height="200"></canvas>
+            <div class="canvas-caption">800×500 畫布｜虛線＝提筆移動，實線＝下筆繪圖</div>
+            <div id="sim-warnings" class="sim-warnings hidden"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header colab-cell-header">
+            <h3><span class="colab-pill">CO</span> Colab 程式碼儲存格</h3>
+          </div>
+          <div class="panel-body colab-cell-body">
+            <div class="colab-cell-wrap">
+              <div class="colab-play-col" title="Google Colab 執行儲存格樣式">▶</div>
+              <pre id="python-preview-code" class="python-preview"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部導覽與交卷 -->
+    <div class="quiz-footer-bar">
+      <div class="footer-left-btns">
+        <button id="btn-prev-q" type="button" class="btn btn-secondary">← 上一題</button>
+        <button id="btn-next-q" type="button" class="btn btn-primary">下一題 →</button>
+      </div>
+      <div class="footer-right-btns">
+        <button id="btn-open-submit" type="button" class="btn btn-submit">✅ 送出測驗並計算成績</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== 畫面 3：交卷完成成績單 ==================== -->
+  <main id="view-result" class="result-shell hidden">
+    <section class="result-hero-card">
+      <span class="result-lock-badge">🔒 測驗已完成（每人限作答一次）</span>
+      <h2 id="res-student-info" style="margin: 4px 0;"></h2>
+      <p id="res-submit-time" class="muted-note" style="margin: 0;"></p>
+
+      <div class="result-score-big">
+        <span id="res-total-score">0</span> <small id="res-max-score">/ 100 分</small>
+      </div>
+
+      <div class="progress-track">
+        <div id="res-percent-bar" class="progress-fill" style="width: 0%"></div>
+      </div>
+      <div id="res-percent-text" class="muted-note"></div>
+
+      <div id="cloud-sync-box" class="sync-box"></div>
+      <div style="margin-top: 12px;">
+        <button id="btn-retry-sync" type="button" class="btn btn-primary btn-sm hidden">🔄 重新傳送成績至 Google 試算表</button>
+      </div>
+
+      <p class="muted-note" style="margin-top: 16px;">
+        關閉網頁或重新進入後仍會保持在此成績畫面，無法重複測驗。<br />
+        （若為電腦教室公用電腦需換下一班同學作答，請由老師點擊右上角「教師管理」解鎖。）
+      </p>
+    </section>
+
+    <section id="result-details-container"></section>
+  </main>
+
+  <!-- ==================== 交卷確認彈窗 ==================== -->
+  <div id="modal-submit" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>確認送出測驗？</h3>
+      <p class="muted-note" style="margin: 0;">
+        送出後將立即依各題完成比例計分並傳送到老師的 Google 試算表。<strong>每人僅能作答一次，送出後無法修改！</strong>
+      </p>
+      <ul id="submit-check-list" class="submit-check-list"></ul>
+      <div id="submit-empty-warning" class="error-banner hidden"></div>
+      <div class="modal-actions">
+        <button id="btn-cancel-submit" type="button" class="btn btn-secondary">再檢查一下</button>
+        <button id="btn-confirm-submit" type="button" class="btn btn-submit">確定交卷並送出成績</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 教師管理彈窗 ==================== -->
+  <div id="modal-teacher" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>⚙️ 教師管理後台</h3>
+
+      <!-- 步驟 1：密碼驗證 -->
+      <div id="teacher-auth-step">
+        <p class="muted-note">請輸入教師管理密碼（預設為 <code>2026</code>，可在 <code>js/config.js</code> 修改）。</p>
+        <div class="form-field">
+          <label for="teacher-pin-input">管理密碼</label>
+          <input id="teacher-pin-input" type="password" placeholder="請輸入密碼" />
+        </div>
+        <div id="teacher-pin-error" class="error-banner hidden"></div>
+        <div class="modal-actions">
+          <button id="btn-verify-pin" type="button" class="btn btn-primary">驗證解鎖</button>
+        </div>
+      </div>
+
+      <!-- 步驟 2：管理操作 -->
+      <div id="teacher-panel-step" class="hidden">
+        <div class="teacher-section" style="border-top: none; margin-top: 0; padding-top: 0;">
+          <h4>1. Google 試算表連動網址（Apps Script Web App）</h4>
+          <p class="muted-note" style="margin: 0 0 8px;">
+            可先在此測試連線；正式發布給學生時，請務必貼到 <code>js/config.js</code> 的 <code>GOOGLE_SCRIPT_URL</code>。
+          </p>
+          <div class="form-field" style="margin-bottom: 8px;">
+            <input id="teacher-gas-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btn-save-gas" type="button" class="btn btn-primary btn-sm">套用網址</button>
+            <button id="btn-test-gas" type="button" class="btn btn-secondary btn-sm">測試試算表連線</button>
+          </div>
+          <div id="teacher-test-result" class="muted-note" style="margin-top: 8px;"></div>
+        </div>
+
+        <div class="teacher-section">
+          <h4>2. 電腦教室公用電腦切換（換下一班）</h4>
+          <p class="muted-note" style="margin: 0 0 8px;">
+            清除目前這台電腦的學生畫面回到登入頁（仍保留本機已交卷名冊，避免同一位學生重考）。
+          </p>
+          <button id="btn-reset-next-class" type="button" class="btn btn-secondary btn-sm">🔄 換下一班學生作答</button>
+        </div>
+
+        <div class="teacher-section">
+          <h4>3. 本機備份與測試清理</h4>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button id="btn-download-csv" type="button" class="btn btn-secondary btn-sm">📥 下載本機成績 CSV</button>
+            <button id="btn-clear-all-local" type="button" class="btn btn-danger-outline btn-sm">🗑️ 清除本機全部紀錄（測試用）</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="btn-close-teacher" type="button" class="btn btn-secondary">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示訊息 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 腳本載入（無需建置工具，可直接放上 GitHub Pages / Netlify / 本機開啟） -->
+  <script src="js/config.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/turtle-sim.js"></script>
+  <script src="js/block-editor.js"></script>
+  <script src="js/grader.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
